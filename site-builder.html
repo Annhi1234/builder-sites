@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Простий білдер сайтів</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+<style>
+  :root{
+    --bg-app:#111114;
+    --panel:#18181c;
+    --panel-2:#1e1e24;
+    --ink:#f1f1f4;
+    --muted:#8c8c96;
+    --line:#2a2a31;
+    --accent:#7c6cff;
+    --accent-ink:#ffffff;
+    --danger:#ff6b6b;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg-app);
+    color:var(--ink);
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    overflow:hidden;
+  }
+  svg{display:block;}
+
+  /* ===== Top bar ===== */
+  #topbar{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:12px 20px;
+    background:var(--panel);
+    border-bottom:1px solid var(--line);
+    flex-wrap:wrap;
+    z-index:20;
+  }
+  #topbar h1{
+    font-size:15px;
+    font-weight:700;
+    margin:0;
+    margin-right:4px;
+    white-space:nowrap;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  #topbar h1 .logo{
+    width:22px;height:22px;
+    border-radius:6px;
+    background:var(--accent);
+    flex-shrink:0;
+  }
+  .divider-v{width:1px;height:26px;background:var(--line);}
+  .view-toggle{
+    display:flex;gap:2px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:2px;
+  }
+  .view-btn{
+    border:none;background:none;color:var(--muted);
+    padding:7px 11px;border-radius:7px;cursor:pointer;
+    display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;
+  }
+  .view-btn.active{background:var(--accent);color:#fff;}
+  .bg-controls{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    flex-wrap:wrap;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .bg-controls .group{display:flex;align-items:center;gap:8px;}
+  .bg-controls label{display:flex;align-items:center;gap:6px;cursor:pointer;}
+  input[type=color]{
+    width:30px;height:30px;border:1px solid var(--line);border-radius:8px;
+    padding:0;cursor:pointer;background:none;
+  }
+  input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);cursor:pointer;}
+  #gradientRow{display:none;align-items:center;gap:10px;}
+  #gradientRow.active{display:flex;}
+  input[type=range]{width:110px;accent-color:var(--accent);}
+  .spacer{flex:1;}
+  button.primary{
+    background:var(--accent);
+    color:var(--accent-ink);
+    border:none;
+    padding:9px 16px;
+    border-radius:9px;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    display:flex;align-items:center;gap:7px;
+  }
+  button.primary:hover{filter:brightness(1.1);}
+  button.ghost{
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--ink);
+    padding:9px 14px;
+    border-radius:9px;
+    font-size:13px;
+    cursor:pointer;
+    display:flex;align-items:center;gap:7px;
+  }
+  button.ghost:hover{background:var(--panel-2);}
+  button.ghost.small{padding:7px 11px;font-size:12px;}
+  .weight-badge{
+    font-size:12px;font-weight:600;padding:7px 12px;border-radius:9px;
+    border:1px solid var(--line);white-space:nowrap;cursor:default;
+  }
+  .weight-badge.weight-ok{color:#7fd6a0;border-color:#2f4c3a;background:rgba(127,214,160,.08);}
+  .weight-badge.weight-warn{color:#f2c14e;border-color:#4c3f1e;background:rgba(242,193,78,.1);}
+  .weight-badge.weight-danger{color:#ff6b6b;border-color:#4c2323;background:rgba(255,107,107,.1);}
+
+  /* ===== Pages bar ===== */
+  #pagesBar{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    padding:8px 20px;
+    background:var(--panel);
+    border-bottom:1px solid var(--line);
+    overflow-x:auto;
+    flex-shrink:0;
+  }
+  .page-tab{
+    display:flex;align-items:center;gap:8px;
+    padding:7px 10px 7px 14px;
+    border-radius:8px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    font-size:13px;
+    cursor:pointer;
+    color:var(--muted);
+    white-space:nowrap;
+  }
+  .page-tab.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .page-tab-remove{
+    display:flex;align-items:center;justify-content:center;
+    width:18px;height:18px;border-radius:50%;
+    color:inherit;opacity:.65;
+  }
+  .page-tab-remove:hover{opacity:1;background:rgba(255,255,255,.25);}
+  .page-tab-add{
+    display:flex;align-items:center;gap:6px;
+    padding:7px 12px;
+    border-radius:8px;
+    border:1px dashed var(--line);
+    background:none;
+    color:var(--muted);
+    font-size:13px;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .page-tab-add:hover{border-color:var(--accent);color:var(--accent);}
+
+  /* ===== Layout ===== */
+  #main{flex:1;display:flex;overflow:hidden;}
+
+  /* ===== Sidebar / palette ===== */
+  #palette{
+    width:230px;
+    background:var(--panel);
+    border-right:1px solid var(--line);
+    padding:18px 14px;
+    overflow-y:auto;
+    flex-shrink:0;
+  }
+  #palette h2{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.07em;
+    color:var(--muted);
+    margin:4px 6px 10px;
+    font-weight:700;
+  }
+  .block-item{
+    display:flex;align-items:center;gap:11px;
+    padding:11px 11px;margin-bottom:8px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:10px;
+    cursor:grab;
+    font-size:13px;font-weight:500;
+    user-select:none;
+    transition:transform .12s, border-color .12s, background .12s;
+  }
+  .block-item:hover{border-color:var(--accent); background:#212129; transform:translateY(-1px);}
+  .block-item:active{cursor:grabbing;}
+  .block-item .icon{
+    width:28px;height:28px;border-radius:7px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--accent);color:#fff;flex-shrink:0;
+  }
+  #palette .hint{
+    font-size:12px;color:var(--muted);line-height:1.6;
+    margin-top:16px;padding:12px;
+    background:var(--panel-2);border-radius:10px;border:1px solid var(--line);
+  }
+  #palette .hint b{color:var(--ink);}
+  #palette .hint ol{margin:6px 0 0;padding-left:16px;}
+  #palette .hint li{margin-bottom:5px;}
+
+  /* ===== Canvas area ===== */
+  #canvasWrap{
+    flex:1;overflow-y:auto;padding:36px;
+    display:flex;justify-content:center;align-items:flex-start;
+    background: radial-gradient(circle at 1px 1px, #232329 1px, transparent 0) 0 0/22px 22px;
+  }
+  #canvas{
+    width:100%;max-width:860px;min-height:520px;height:fit-content;
+    background:#ffffff;border-radius:14px;
+    box-shadow:0 4px 40px rgba(0,0,0,.5);
+    overflow:hidden;position:relative;
+    transition:width .2s ease, max-width .2s ease;
+  }
+  #canvas.dragover{outline:2px dashed var(--accent); outline-offset:-2px;}
+  #canvas.canvas-mobile{
+    width:380px;max-width:380px;
+    border:10px solid #1b1b1f;
+    border-radius:30px;
+  }
+  #canvas.canvas-mobile .b-columns{flex-direction:column;}
+  #canvas.canvas-mobile .b-header{font-size:26px;padding:34px 20px;}
+  #canvas.canvas-mobile .b-text,
+  #canvas.canvas-mobile .b-button-wrap,
+  #canvas.canvas-mobile .b-row-wrap,
+  #canvas.canvas-mobile .b-columns-wrap,
+  #canvas.canvas-mobile .b-image-wrap,
+  #canvas.canvas-mobile .b-field-wrap{padding-left:20px;padding-right:20px;}
+  #canvas.canvas-mobile .b-divider-wrap{padding:16px 20px;}
+  #canvas.canvas-mobile .b-row-item-image,
+  #canvas.canvas-mobile .b-row-item-text{flex-basis:100%;}
+  #dropHint{padding:70px 30px;text-align:center;color:#9a9aa5;font-size:14px;}
+
+  /* block wrapper (editor chrome, stripped on export) */
+  .block-wrapper{position:relative;border:1px dashed transparent;}
+  .block-wrapper:hover{border-color:#c7c0ff;}
+  .block-wrapper.dragging{opacity:.35;}
+  .block-wrapper.merge-left{box-shadow:inset 4px 0 0 var(--accent);}
+  .block-wrapper.merge-right{box-shadow:inset -4px 0 0 var(--accent);}
+  .block-wrapper.hidden-on-mobile-editor{opacity:.35;}
+  .block-wrapper.hidden-on-mobile-editor::after{
+    content:'Приховано на телефоні';
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    background:rgba(0,0,0,.75);color:#fff;font-size:11px;
+    padding:4px 10px;border-radius:6px;pointer-events:none;z-index:4;white-space:nowrap;
+  }
+  .block-controls{position:absolute;top:6px;right:6px;display:none;gap:4px;z-index:5;flex-wrap:wrap;justify-content:flex-end;max-width:220px;}
+  .block-wrapper:hover .block-controls{display:flex;}
+  .block-controls button{
+    width:27px;height:27px;border-radius:6px;
+    border:1px solid #e2e2e8;background:#fff;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 1px 4px rgba(0,0,0,.18);color:#4a4a52;
+  }
+  .block-controls button:hover{background:#f2f2f7;}
+  .block-controls button.grip{cursor:grab;}
+  .block-controls button.del{color:var(--danger);}
+  .block-controls button.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .mobile-only-ctrl{display:none;}
+  body.mode-mobile .mobile-only-ctrl{display:flex;}
+
+  /* ===== Content blocks (kept in export) ===== */
+  .b-header{padding:54px 40px;font-size:34px;font-weight:800;outline:none;line-height:1.25;color:#16161a;}
+  .b-text{padding:14px 40px;font-size:16px;line-height:1.6;outline:none;color:#2b2b31;}
+
+  .b-button-wrap{padding:14px 40px;position:relative;display:block;}
+  .b-button{
+    display:inline-block;background:var(--accent);color:#fff;
+    padding:12px 26px;border-radius:9px;font-size:14px;font-weight:600;
+    outline:none;cursor:text;
+  }
+  .b-button:active{filter:brightness(.82);}
+  .b-button-link{
+    position:absolute;top:8px;left:16px;
+    width:24px;height:24px;border-radius:6px;
+    background:#fff;border:1px solid #e2e2e8;color:#4a4a52;
+    display:none;align-items:center;justify-content:center;
+    cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.18);
+  }
+  .b-button-wrap:hover .b-button-link{display:flex;}
+  .b-button-bgcolor-btn, .b-button-textcolor-btn{
+    position:absolute;top:8px;
+    width:24px;height:24px;border-radius:6px;
+    background:#fff;border:1px solid #e2e2e8;color:#4a4a52;
+    display:none;align-items:center;justify-content:center;
+    cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.18);
+  }
+  .b-button-bgcolor-btn{left:48px;}
+  .b-button-textcolor-btn{left:80px;}
+  .b-button-wrap:hover .b-button-bgcolor-btn,
+  .b-button-wrap:hover .b-button-textcolor-btn{display:flex;}
+  .color-input-hidden{
+    position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;top:0;left:0;
+  }
+
+  .b-row-wrap{padding:14px 40px;}
+  .b-row{display:flex;flex-wrap:wrap;gap:16px;align-items:center;}
+  .b-row.force-stack{flex-direction:column;align-items:stretch;}
+  .b-row.force-stack .b-row-item{flex:1 1 auto !important;width:100%;}
+  .b-row-item{position:relative;}
+  .b-row-item-button{flex:0 0 auto;}
+  .b-row-item-image{flex:1 1 220px;min-width:150px;max-width:100%;}
+  .b-row-item-text{flex:1 1 240px;min-width:150px;}
+  .b-row-item-text .b-text{padding:0;}
+  .b-row-item .b-row-remove{
+    position:absolute;top:-8px;right:-8px;
+    width:18px;height:18px;border-radius:50%;
+    background:var(--danger);color:#fff;border:none;
+    font-size:11px;line-height:1;cursor:pointer;
+    display:none;align-items:center;justify-content:center;z-index:3;
+  }
+  .b-row-item .b-row-link{
+    position:absolute;top:-8px;left:-8px;
+    width:18px;height:18px;border-radius:50%;
+    background:#fff;border:1px solid #e2e2e8;color:#4a4a52;
+    display:none;align-items:center;justify-content:center;cursor:pointer;z-index:3;
+  }
+  .b-row-item .b-button-bgcolor-btn,
+  .b-row-item .b-button-textcolor-btn{
+    position:absolute;top:auto;bottom:-8px;
+    width:18px;height:18px;border-radius:50%;
+  }
+  .b-row-item .b-button-bgcolor-btn{left:-8px;right:auto;}
+  .b-row-item .b-button-textcolor-btn{right:-8px;}
+  .b-row-item:hover .b-row-remove,
+  .b-row-item:hover .b-row-link,
+  .b-row-item:hover .b-button-bgcolor-btn,
+  .b-row-item:hover .b-button-textcolor-btn{display:flex;}
+
+  .b-header-wrap{position:relative;background-size:cover;background-position:center;background-repeat:no-repeat;border-radius:0;}
+  .b-header-imgbtn, .b-header-imgbtn-remove{
+    position:absolute;top:6px;
+    width:24px;height:24px;border-radius:6px;
+    background:#fff;border:1px solid #e2e2e8;color:#4a4a52;
+    display:none;align-items:center;justify-content:center;
+    cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.18);z-index:3;
+  }
+  .b-header-imgbtn{right:6px;}
+  .b-header-imgbtn-remove{right:38px;color:var(--danger);}
+  .b-header-wrap:hover .b-header-imgbtn{display:flex;}
+  .b-header-wrap.has-img:hover .b-header-imgbtn-remove{display:flex;}
+  .b-text-wrap{position:relative;}
+  .b-textcolor-btn{
+    position:absolute;top:6px;left:6px;
+    width:24px;height:24px;border-radius:6px;
+    background:#fff;border:1px solid #e2e2e8;color:#4a4a52;
+    display:none;align-items:center;justify-content:center;
+    cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.18);z-index:3;
+  }
+  .b-header-wrap:hover .b-textcolor-btn,
+  .b-text-wrap:hover .b-textcolor-btn,
+  .b-col-item:hover .b-textcolor-btn{display:flex;}
+
+  .b-columns-wrap{padding:14px 40px;}
+  .b-columns{display:flex;gap:26px;}
+  .b-col-item{flex:1;position:relative;min-width:0;}
+  .b-col{font-size:15px;line-height:1.6;color:#2b2b31;outline:none;min-width:0;}
+
+  .b-divider-wrap{padding:20px 40px;}
+  .b-divider{height:1px;background:#e0e0e7;width:100%;}
+
+  .b-image-wrap{padding:14px 40px;}
+  .b-image-box{
+    position:relative;
+    width:100%;min-height:220px;border-radius:10px;
+    background-color:#eef0f5;background-repeat:no-repeat;
+    background-position:center;background-size:cover;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  .b-image-box .imgbtn{
+    background:rgba(20,20,24,.72);color:#fff;border:none;
+    padding:9px 16px;border-radius:8px;font-size:13px;cursor:pointer;
+  }
+  .resize-handle{
+    position:absolute;right:6px;bottom:6px;width:16px;height:16px;
+    border-radius:4px;background:#ffffff;border:2px solid var(--accent);
+    cursor:nwse-resize;display:none;
+  }
+  .b-image-box:hover .resize-handle{display:block;}
+
+  .b-field-wrap{padding:14px 40px;}
+  .b-field-label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;outline:none;color:#2b2b31;}
+  .b-field-input{width:100%;padding:11px 13px;border:1px solid #d7d7de;border-radius:8px;font-size:14px;background:#fafafc;color:#8a8a94;}
+
+  [contenteditable]:focus{box-shadow:0 0 0 2px var(--accent) inset;border-radius:4px;}
+  .b-header:empty:before{content:'Заголовок вашого сайту';opacity:.35;}
+  .b-text:empty:before{content:'Напишіть тут текст...';opacity:.4;}
+  .b-col:empty:before{content:'Текст колонки...';opacity:.4;}
+  .b-button:empty:before{content:'Кнопка';opacity:.6;}
+  .b-field-label:empty:before{content:'Підпис поля';opacity:.4;}
+
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-thumb{background:#2c2c34;border-radius:6px;}
+
+  /* ===== Modal ===== */
+  #modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:100;}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;width:320px;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+  .modal h3{margin:0 0 14px;font-size:15px;}
+  .modal-radio{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:9px;cursor:pointer;color:var(--ink);}
+  .modal input[type=text], .modal select{
+    width:100%;padding:9px 11px;border-radius:8px;
+    border:1px solid var(--line);background:var(--panel-2);color:var(--ink);
+    font-size:13px;margin:2px 0 12px;
+  }
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px;}
+
+  /* ===== disabled buttons ===== */
+  button:disabled{opacity:.35;cursor:not-allowed;filter:none;}
+  button.ghost:disabled:hover{background:transparent;}
+  button.primary:disabled:hover{filter:none;}
+
+  /* ===== template picker ===== */
+  .modal.modal-wide{width:600px;max-width:92vw;}
+  .template-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;max-height:60vh;overflow-y:auto;padding-right:2px;}
+  .template-card{
+    background:var(--panel-2);border:1px solid var(--line);border-radius:11px;
+    padding:13px;display:flex;flex-direction:column;gap:9px;
+    transition:border-color .12s;
+  }
+  .template-card:hover{border-color:var(--accent);}
+  .template-card-title{font-size:13.5px;font-weight:700;color:var(--ink);}
+  .template-card-desc{font-size:11.5px;color:var(--muted);line-height:1.55;flex:1;}
+  .template-card .template-apply{align-self:flex-start;}
+  @media (max-width:640px){ .template-grid{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <h1><span class="logo"></span>Білдер сайтів</h1>
+  <div class="divider-v"></div>
+  <div class="view-toggle">
+    <button type="button" class="view-btn active" data-mode="desktop" id="viewBtnDesktop" title="Вигляд для комп'ютера">Комп'ютер</button>
+    <button type="button" class="view-btn" data-mode="mobile" id="viewBtnMobile" title="Вигляд для телефону">Телефон</button>
+  </div>
+  <div class="divider-v"></div>
+  <div class="group" style="gap:6px;">
+    <button class="ghost small" type="button" id="undoBtn" title="Скасувати (Ctrl+Z)" disabled></button>
+    <button class="ghost small" type="button" id="redoBtn" title="Повторити (Ctrl+Y)" disabled></button>
+  </div>
+  <div class="divider-v"></div>
+  <div class="bg-controls">
+    <div class="group">
+      <label>Фон сайту
+        <input type="color" id="bgColor1" value="#ffffff">
+      </label>
+    </div>
+    <div class="group">
+      <label><input type="checkbox" id="gradientToggle"> Кілька кольорів (градієнт)</label>
+      <div id="gradientRow">
+        <input type="color" id="bgColor2" value="#8b5cf6">
+        <label>Кут <input type="range" id="gradientAngle" min="0" max="360" value="135"></label>
+      </div>
+    </div>
+    <div class="group">
+      <button class="ghost small" type="button" id="bgImageBtn">Фото фону</button>
+      <button class="ghost small" type="button" id="bgImageRemoveBtn" style="display:none;">Прибрати фото фону</button>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <span id="weightBadge" class="weight-badge weight-ok" title="Орієнтовний розмір усіх фото на сайті">Вага сайту: 0 КБ</span>
+  <button class="ghost" id="clearBtn">Очистити сторінку</button>
+  <button class="ghost" id="previewBtn">Переглянути</button>
+  <button class="primary" id="exportBtn">Завантажити сайт</button>
+</div>
+
+<div id="pagesBar"></div>
+
+<div id="main">
+  <div id="palette">
+    <button class="ghost" type="button" id="templatesBtn" style="width:100%;justify-content:center;margin-bottom:16px;">
+      <span id="icon-templates"></span> Готові шаблони
+    </button>
+    <h2>Блоки</h2>
+    <div class="block-item" draggable="true" data-type="header"><div class="icon" id="icon-header"></div> Заголовок</div>
+    <div class="block-item" draggable="true" data-type="text"><div class="icon" id="icon-text"></div> Великий текст</div>
+    <div class="block-item" draggable="true" data-type="button"><div class="icon" id="icon-button"></div> Кнопка</div>
+    <div class="block-item" draggable="true" data-type="columns"><div class="icon" id="icon-columns"></div> Дві колонки</div>
+    <div class="block-item" draggable="true" data-type="image"><div class="icon" id="icon-image"></div> Фото</div>
+    <div class="block-item" draggable="true" data-type="field"><div class="icon" id="icon-field"></div> Текстове поле</div>
+    <div class="block-item" draggable="true" data-type="divider"><div class="icon" id="icon-divider"></div> Розділювач</div>
+
+    <div class="hint">
+      <b>Як користуватись</b>
+      <ol>
+        <li>Не знаєте, з чого почати? Натисніть <b>«Готові шаблони»</b> вгорі — і отримаєте готову сторінку, яку залишиться тільки відредагувати під себе</li>
+        <li>Помилились? Кнопки <b>«Скасувати» / «Повторити»</b> зверху (або Ctrl+Z / Ctrl+Y) — не бійтесь експериментувати</li>
+        <li>Перетягніть блок сюди, на сайт праворуч</li>
+        <li>Клацніть на текст, щоб редагувати</li>
+        <li>Перетягніть кнопку, фото чи текст впритул до іншого такого ж блоку — вони стануть поруч, в один ряд</li>
+        <li>Наведіть на блок — з'являться значки: перетягнути, вгору, вниз, дублювати, видалити</li>
+        <li>Наведіть на кнопку — значок посилання (URL або сторінка сайту). Права кнопка миші на кнопці — теж відкриває посилання</li>
+        <li>Наведіть на кнопку чи текст — значки кольору фону і кольору тексту</li>
+        <li>Фото — тягніть за куточок, щоб змінити розмір. Подвійний клік на куточку — скинути розмір</li>
+        <li><b>Кнопка «Телефон» зверху</b> вмикає перегляд для мобільних. У цьому режимі можна: приховати блок на телефоні, зменшити текст, розкласти кнопки/фото одне під одним і задати їм окремий розмір — і все це не зачепить вигляд на комп'ютері</li>
+        <li>Кілька сторінок сайту — вкладки зверху, кнопка «+ Сторінка»</li>
+        <li>«Переглянути» — перевірити сайт у новій вкладці перед завантаженням</li>
+        <li>Готово — тисніть «Завантажити сайт»</li>
+      </ol>
+    </div>
+  </div>
+
+  <div id="canvasWrap">
+    <div id="canvas"></div>
+  </div>
+</div>
+
+<script>
+/* ============ icons (no emoji, plain inline SVG) ============ */
+const ICONS = {
+  header: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 4v16M18 4v16M6 12h12"/></svg>',
+  text: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+  button: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="8" width="18" height="8" rx="4"/></svg>',
+  columns: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>',
+  image: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="9" cy="9" r="1.6"/><path d="M21 16l-5.5-5.5L4 21"/></svg>',
+  field: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M6 12h4"/></svg>',
+  divider: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12h16"/></svg>',
+  up: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
+  down: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+  del: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  grip: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="6" r="1.6"/><circle cx="16" cy="6" r="1.6"/><circle cx="8" cy="12" r="1.6"/><circle cx="16" cy="12" r="1.6"/><circle cx="8" cy="18" r="1.6"/><circle cx="16" cy="18" r="1.6"/></svg>',
+  download: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/><path d="M4 18v1.5A1.5 1.5 0 005.5 21h13a1.5 1.5 0 001.5-1.5V18"/></svg>',
+  link: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M13 4.5l1.5-1.5a3.5 3.5 0 015 5L18 9.5"/><path d="M11 19.5L9.5 21a3.5 3.5 0 01-5-5L6 14.5"/></svg>',
+  plus: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  paint: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11l-7-7-8 8a3.5 3.5 0 000 5l3 3a3.5 3.5 0 005 0l7-7a2 2 0 000-2z"/><circle cx="6.5" cy="17.5" r="2.2"/></svg>',
+  textcolor: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16L10.5 5h1L16 16"/><path d="M7.2 13h7.6"/><path d="M4 20h16" stroke-width="3"/></svg>',
+  eye: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeoff: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 002.8 2.8"/><path d="M9.9 4.24A9.5 9.5 0 0112 4c6 0 10 8 10 8a13.7 13.7 0 01-3.4 4.2M6.6 6.6C4.3 8 2 12 2 12c0 .3.1.8.5 1.5"/></svg>',
+  duplicate: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="13" height="13" rx="2"/><path d="M9 16v3a2 2 0 002 2h8a2 2 0 002-2v-8a2 2 0 00-2-2h-3"/></svg>',
+  stack: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="4" width="16" height="4" rx="1"/><rect x="4" y="10" width="16" height="4" rx="1"/><rect x="4" y="16" width="16" height="4" rx="1"/></svg>',
+  compress: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v4a1 1 0 01-1 1H4M21 9h-4a1 1 0 01-1-1V4M9 21v-4a1 1 0 00-1-1H4M21 15h-4a1 1 0 00-1 1v4"/></svg>',
+  undo: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>',
+  redo: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>',
+  templates: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="5" rx="1.2"/><rect x="3" y="11" width="8" height="10" rx="1.2"/><rect x="14" y="11" width="7" height="10" rx="1.2"/></svg>',
+  copy: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 00-2-2H5a2 2 0 00-2 2v9a2 2 0 002 2h3"/></svg>'
+};
+Object.keys(ICONS).forEach(key => {
+  const el = document.getElementById('icon-' + key);
+  if(el) el.innerHTML = ICONS[key];
+});
+document.getElementById('exportBtn').innerHTML = ICONS.download + ' Завантажити сайт';
+document.getElementById('previewBtn').innerHTML = ICONS.eye + ' Переглянути';
+document.getElementById('undoBtn').innerHTML = ICONS.undo;
+document.getElementById('redoBtn').innerHTML = ICONS.redo;
+document.getElementById('icon-templates').innerHTML = ICONS.templates;
+document.getElementById('templatesBtn').innerHTML = ICONS.templates + ' Готові шаблони';
+
+const canvas = document.getElementById('canvas');
+let blockCounter = 0;
+let idCounter = 0;
+let viewMode = 'desktop';
+
+function ensureId(el, prefix){
+  if(!el.id) el.id = prefix + '-' + (++idCounter);
+  return el.id;
+}
+function mobileShrinkPx(el){
+  return el.classList.contains('b-header') ? '24px' : '14px';
+}
+
+/* ============ pages ============ */
+let pages = [];
+let currentPageId = null;
+let pageCounter = 0;
+
+function createPage(name){
+  pageCounter++;
+  const page = { id: 'page-' + pageCounter, name: name || ('Сторінка ' + pageCounter), blocks: [] };
+  pages.push(page);
+  return page;
+}
+
+function renderTabs(){
+  const bar = document.getElementById('pagesBar');
+  bar.innerHTML = '';
+  pages.forEach(p => {
+    const tab = document.createElement('div');
+    tab.className = 'page-tab' + (p.id === currentPageId ? ' active' : '');
+    tab.title = "Подвійний клік — перейменувати";
+    const label = document.createElement('span');
+    label.textContent = p.name;
+    tab.appendChild(label);
+    tab.addEventListener('click', () => switchPage(p.id));
+    tab.addEventListener('dblclick', () => {
+      const newName = prompt('Назва сторінки', p.name);
+      if(newName && newName.trim()){ p.name = newName.trim(); renderTabs(); }
+    });
+    if(pages.length > 1){
+      const rm = document.createElement('span');
+      rm.className = 'page-tab-remove';
+      rm.innerHTML = ICONS.del;
+      rm.title = 'Видалити сторінку';
+      rm.addEventListener('click', e => { e.stopPropagation(); deletePage(p.id); });
+      tab.appendChild(rm);
+    }
+    bar.appendChild(tab);
+  });
+  const addBtn = document.createElement('button');
+  addBtn.type = 'button';
+  addBtn.className = 'page-tab-add';
+  addBtn.innerHTML = ICONS.plus + ' Сторінка';
+  addBtn.addEventListener('click', () => {
+    const p = createPage();
+    switchPage(p.id);
+  });
+  bar.appendChild(addBtn);
+}
+
+function saveCurrentPageBlocks(){
+  const page = pages.find(p => p.id === currentPageId);
+  if(page) page.blocks = Array.from(canvas.querySelectorAll(':scope > .block-wrapper'));
+}
+
+function loadPageBlocks(page){
+  canvas.innerHTML = '';
+  if(page.blocks.length){
+    page.blocks.forEach(b => canvas.appendChild(b));
+  } else {
+    showDropHint();
+  }
+  refreshViewModeStyles();
+}
+
+function switchPage(id){
+  if(id === currentPageId) return;
+  saveCurrentPageBlocks();
+  currentPageId = id;
+  loadPageBlocks(pages.find(p => p.id === id));
+  renderTabs();
+  pushHistory();
+}
+
+function deletePage(id){
+  if(pages.length <= 1) return;
+  if(!confirm('Видалити цю сторінку? Її вміст буде втрачено.')) return;
+  const idx = pages.findIndex(p => p.id === id);
+  pages.splice(idx, 1);
+  if(currentPageId === id){
+    const next = pages[Math.max(0, idx - 1)];
+    currentPageId = next.id;
+    loadPageBlocks(next);
+  }
+  renderTabs();
+  pushHistory();
+}
+
+/* ============ site weight indicator ============
+   Beginners tend to pile up big, uncompressed photos without realizing it — that's
+   what actually makes a hand-built site slow and memory-hungry on a phone. This
+   estimates the total size of everything embedded in the site (all pages) and shows
+   it in the topbar with a plain-language warning once it gets heavy. */
+const WEIGHT_WARN_BYTES = 2 * 1024 * 1024;   // ~2 MB: yellow
+const WEIGHT_DANGER_BYTES = 5 * 1024 * 1024; // ~5 MB: red
+
+function dataUrlBytes(url){
+  if(!url) return 0;
+  const idx = url.indexOf(',');
+  const b64 = idx >= 0 ? url.slice(idx + 1) : url;
+  return Math.round(b64.length * 0.75);
+}
+
+function estimateSiteWeightBytes(){
+  saveCurrentPageBlocks();
+  let bytes = dataUrlBytes(bgImageData);
+  pages.forEach(p => {
+    p.blocks.forEach(wrap => {
+      if(wrap.dataset && wrap.dataset.img) bytes += dataUrlBytes(wrap.dataset.img);
+      wrap.querySelectorAll('[data-img]').forEach(el => { bytes += dataUrlBytes(el.dataset.img); });
+    });
+  });
+  return bytes;
+}
+
+function formatBytes(bytes){
+  if(bytes < 1024) return bytes + ' Б';
+  if(bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' КБ';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' МБ';
+}
+
+function updateWeightBadge(){
+  const badge = document.getElementById('weightBadge');
+  if(!badge) return;
+  const bytes = estimateSiteWeightBytes();
+  badge.textContent = 'Вага сайту: ' + formatBytes(bytes);
+  badge.classList.remove('weight-ok', 'weight-warn', 'weight-danger');
+  if(bytes >= WEIGHT_DANGER_BYTES){
+    badge.classList.add('weight-danger');
+    badge.title = 'Сайт вийшов важким і може довго вантажитись, особливо на телефоні. Спробуйте прибрати зайві фото або замінити їх меншими.';
+  } else if(bytes >= WEIGHT_WARN_BYTES){
+    badge.classList.add('weight-warn');
+    badge.title = 'Сайт стає важкуватим. Фото на сайті вже стискаються автоматично, але якщо їх дуже багато — сторінка все одно вантажитиметься повільніше.';
+  } else {
+    badge.classList.add('weight-ok');
+    badge.title = 'Орієнтовний розмір усіх фото на сайті. Легкий сайт швидше вантажиться, особливо на мобільному інтернеті.';
+  }
+}
+
+
+let history = [];
+let historyIndex = -1;
+let isRestoring = false;
+const HISTORY_LIMIT = 60;
+
+function snapshotState(){
+  saveCurrentPageBlocks();
+  return {
+    currentPageId,
+    pages: pages.map(p => ({ id: p.id, name: p.name, blocksHtml: p.blocks.map(b => b.outerHTML) })),
+    bg: {
+      color1: bg1.value,
+      color2: bg2.value,
+      gradient: gradToggle.checked,
+      angle: gradAngle.value,
+      image: bgImageData
+    }
+  };
+}
+
+function pushHistory(){
+  if(isRestoring) return;
+  const snap = snapshotState();
+  const serialized = JSON.stringify(snap);
+  if(historyIndex >= 0 && JSON.stringify(history[historyIndex]) === serialized) return;
+  history = history.slice(0, historyIndex + 1);
+  history.push(snap);
+  if(history.length > HISTORY_LIMIT){ history.shift(); } else { historyIndex++; }
+  updateHistoryButtons();
+  updateWeightBadge();
+}
+
+function restoreState(snap){
+  isRestoring = true;
+  pages = snap.pages.map(p => {
+    const blocks = p.blocksHtml.map(html => {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      const wrap = tmp.firstElementChild;
+      attachWrapEvents(wrap);
+      stripAndReattachControls(wrap);
+      return wrap;
+    });
+    return { id: p.id, name: p.name, blocks };
+  });
+  currentPageId = snap.currentPageId;
+
+  bg1.value = snap.bg.color1;
+  bg2.value = snap.bg.color2;
+  gradToggle.checked = snap.bg.gradient;
+  gradAngle.value = snap.bg.angle;
+  bgImageData = snap.bg.image;
+  bgImageRemoveBtn.style.display = bgImageData ? '' : 'none';
+  gradRow.classList.toggle('active', gradToggle.checked);
+  applyBackground();
+
+  const page = pages.find(p => p.id === currentPageId) || pages[0];
+  loadPageBlocks(page);
+  renderTabs();
+  isRestoring = false;
+  updateWeightBadge();
+}
+
+function undo(){
+  if(document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
+  if(historyIndex <= 0) return;
+  historyIndex--;
+  restoreState(history[historyIndex]);
+  updateHistoryButtons();
+}
+
+function redo(){
+  if(historyIndex >= history.length - 1) return;
+  historyIndex++;
+  restoreState(history[historyIndex]);
+  updateHistoryButtons();
+}
+
+function updateHistoryButtons(){
+  const undoBtn = document.getElementById('undoBtn');
+  const redoBtn = document.getElementById('redoBtn');
+  if(undoBtn) undoBtn.disabled = historyIndex <= 0;
+  if(redoBtn) redoBtn.disabled = historyIndex >= history.length - 1;
+}
+
+document.getElementById('undoBtn').addEventListener('click', undo);
+document.getElementById('redoBtn').addEventListener('click', redo);
+
+/* commits an in-progress text edit as a checkpoint the moment the person clicks away */
+canvas.addEventListener('blur', e => {
+  if(!isRestoring && e.target && e.target.isContentEditable) pushHistory();
+}, true);
+
+document.addEventListener('keydown', e => {
+  const mod = e.ctrlKey || e.metaKey;
+  if(!mod) return;
+  const tag = document.activeElement ? document.activeElement.tagName : '';
+  const inPlainField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  const key = e.key.toLowerCase();
+  if(key === 'z' && !e.shiftKey){
+    if(inPlainField) return;
+    e.preventDefault();
+    undo();
+  } else if(key === 'y' || (key === 'z' && e.shiftKey)){
+    if(inPlainField) return;
+    e.preventDefault();
+    redo();
+  }
+});
+
+/* ============ view mode (desktop / mobile editing) ============ */
+document.querySelectorAll('.view-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    viewMode = btn.dataset.mode;
+    document.body.classList.toggle('mode-mobile', viewMode === 'mobile');
+    canvas.classList.toggle('canvas-mobile', viewMode === 'mobile');
+    refreshViewModeStyles();
+  });
+});
+
+function refreshViewModeStyles(){
+  canvas.querySelectorAll('.b-image-box').forEach(box => {
+    if(viewMode === 'mobile'){
+      if(box.dataset.mobileW){ box.style.width = box.dataset.mobileW + 'px'; box.style.height = box.dataset.mobileH + 'px'; }
+      else { box.style.width = ''; box.style.height = ''; }
+    } else {
+      if(box.dataset.desktopW){ box.style.width = box.dataset.desktopW + 'px'; box.style.height = box.dataset.desktopH + 'px'; }
+      else { box.style.width = ''; box.style.height = ''; }
+    }
+  });
+  canvas.querySelectorAll('[data-mobile-shrink="1"]').forEach(el => {
+    el.style.fontSize = viewMode === 'mobile' ? mobileShrinkPx(el) : '';
+  });
+  canvas.querySelectorAll('.b-row-wrap').forEach(rowWrap => {
+    const wrap = rowWrap.closest('.block-wrapper');
+    const active = viewMode === 'mobile' && wrap && wrap.dataset.stackMobile === '1';
+    const row = rowWrap.querySelector('.b-row');
+    if(row) row.classList.toggle('force-stack', active);
+  });
+  canvas.querySelectorAll('.block-wrapper').forEach(wrap => {
+    const hidden = wrap.dataset.hideMobile === '1';
+    wrap.classList.toggle('hidden-on-mobile-editor', viewMode === 'mobile' && hidden);
+  });
+}
+
+/* ============ block controls ============ */
+function makeControls(){
+  const ctrl = document.createElement('div');
+  ctrl.className = 'block-controls';
+  ctrl.innerHTML = `
+    <button class="grip" type="button" title="Перетягнути">${ICONS.grip}</button>
+    <button class="up" type="button" title="Вгору">${ICONS.up}</button>
+    <button class="down" type="button" title="Вниз">${ICONS.down}</button>
+    <button class="dup" type="button" title="Дублювати блок">${ICONS.duplicate}</button>
+    <button class="hideMobile mobile-only-ctrl" type="button" title="Приховати на телефоні">${ICONS.eyeoff}</button>
+    <button class="del" type="button" title="Видалити">${ICONS.del}</button>
+  `;
+  return ctrl;
+}
+
+function wrapBlock(innerHtml){
+  const wrap = document.createElement('div');
+  wrap.className = 'block-wrapper';
+  wrap.draggable = false; /* enabled only while grip handle is pressed, see attachWrapEvents */
+  wrap.dataset.id = 'blk-' + (++blockCounter);
+  wrap.id = wrap.dataset.id;
+  wrap.appendChild(makeControls());
+  const content = document.createElement('div');
+  content.innerHTML = innerHtml;
+  wrap.appendChild(content.firstElementChild);
+  attachWrapEvents(wrap);
+  return wrap;
+}
+
+function blockTemplate(type){
+  switch(type){
+    case 'header':
+      return `<div class="b-header-wrap"><div class="b-header" contenteditable="true">Заголовок вашого сайту</div><button class="b-header-imgbtn" type="button" title="Фото хедера" onclick="pickHeaderImage(this)">${ICONS.image}</button><button class="b-header-imgbtn-remove" type="button" title="Прибрати фото" onclick="removeHeaderImage(this)">${ICONS.del}</button></div>`;
+    case 'text':
+      return `<div class="b-text-wrap"><div class="b-text" contenteditable="true">Тут можна написати опис, розповідь про себе, проєкт чи послугу. Клацніть, щоб редагувати цей текст.</div></div>`;
+    case 'button':
+      return `<div class="b-button-wrap"><span class="b-button" contenteditable="true" data-link-type="none" oncontextmenu="event.preventDefault();openLinkModal(this);">Кнопка</span></div>`;
+    case 'columns':
+      return `<div class="b-columns-wrap"><div class="b-columns">
+                <div class="b-col-item"><div class="b-col" contenteditable="true">Перша колонка. Опишіть тут щось одне.</div></div>
+                <div class="b-col-item"><div class="b-col" contenteditable="true">Друга колонка. А тут щось інше — поруч, а не під нею.</div></div>
+              </div></div>`;
+    case 'image':
+      return `<div class="b-image-wrap"><div class="b-image-box"><button class="imgbtn" type="button" onclick="pickImage(this)">Завантажити фото</button><div class="resize-handle" title="Змінити розмір (подвійний клік — скинути)"></div></div></div>`;
+    case 'field':
+      return `<div class="b-field-wrap">
+                <span class="b-field-label" contenteditable="true">Підпис поля</span>
+                <input class="b-field-input" placeholder="Текст-заповнювач" oninput="this.placeholder=this.value">
+              </div>`;
+    case 'divider':
+      return `<div class="b-divider-wrap"><div class="b-divider"></div></div>`;
+  }
+}
+
+function addBlock(type, referenceNode, before, skipAutoLinkModal){
+  const wrap = wrapBlock(blockTemplate(type));
+  wrap.dataset.blockType = type;
+  if(referenceNode){
+    canvas.insertBefore(wrap, before ? referenceNode : referenceNode.nextSibling);
+  } else {
+    canvas.appendChild(wrap);
+  }
+  removeDropHint();
+  stripAndReattachControls(wrap);
+  if(type === 'button' && !skipAutoLinkModal){
+    const btn = wrap.querySelector('.b-button');
+    if(btn) openLinkModal(btn);
+  }
+  refreshViewModeStyles();
+  pushHistory();
+  return wrap;
+}
+
+function removeDropHint(){
+  const hint = document.getElementById('dropHint');
+  if(hint) hint.remove();
+}
+function showDropHint(){
+  removeDropHint();
+  const hint = document.createElement('div');
+  hint.id = 'dropHint';
+  hint.textContent = 'Перетягніть сюди блок зліва, щоб почати';
+  canvas.appendChild(hint);
+}
+
+/* ============ image resize (drag corner handle, viewport-aware) ============ */
+function attachImageResizeBox(box, handle){
+  if(!box || !handle || handle.dataset.resizeBound) return;
+  handle.dataset.resizeBound = '1';
+  ensureId(box, 'img');
+  handle.addEventListener('mousedown', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX, startY = e.clientY;
+    const startW = box.offsetWidth, startH = box.offsetHeight;
+    const maxW = box.parentElement.clientWidth;
+    let pending = null, rafId = null;
+    function apply(){
+      rafId = null;
+      if(!pending) return;
+      const { newW, newH } = pending;
+      box.style.width = newW + 'px';
+      box.style.height = newH + 'px';
+      if(viewMode === 'mobile'){ box.dataset.mobileW = newW; box.dataset.mobileH = newH; }
+      else { box.dataset.desktopW = newW; box.dataset.desktopH = newH; }
+    }
+    function onMove(ev){
+      const dx = ev.clientX - startX, dy = ev.clientY - startY;
+      pending = {
+        newW: Math.min(maxW, Math.max(80, startW + dx)),
+        newH: Math.max(60, startH + dy)
+      };
+      if(rafId === null) rafId = requestAnimationFrame(apply);
+    }
+    function onUp(){
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      if(rafId !== null) cancelAnimationFrame(rafId);
+      apply();
+      pushHistory();
+    }
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  });
+  handle.addEventListener('dblclick', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if(viewMode === 'mobile'){ delete box.dataset.mobileW; delete box.dataset.mobileH; }
+    else { delete box.dataset.desktopW; delete box.dataset.desktopH; }
+    box.style.width = '';
+    box.style.height = '';
+    pushHistory();
+  });
+}
+
+function createImageBox(){
+  const box = document.createElement('div');
+  box.className = 'b-image-box';
+  box.innerHTML = `<button class="imgbtn" type="button" onclick="pickImage(this)">Завантажити фото</button><div class="resize-handle" title="Змінити розмір (подвійний клік — скинути)"></div>`;
+  return box;
+}
+
+/* ============ image auto-optimization ============
+   Every uploaded photo is downscaled and re-encoded before it ever touches the page.
+   This is the single biggest thing that keeps both the editor and the exported site
+   fast — huge phone-camera photos (8-30 MB) would otherwise bloat the DOM, the undo
+   history, and the final downloaded site. */
+const IMAGE_MAX_DIM = 1600;      // px, plenty sharp for an 860px-wide site
+const IMAGE_QUALITY = 0.82;      // JPEG quality, visually near-lossless
+
+function compressImageFile(file, maxDim, quality){
+  return new Promise(resolve => {
+    if(!file || !file.type || !file.type.startsWith('image/')){ resolve(null); return; }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if(width > maxDim || height > maxDim){
+          if(width >= height){ height = Math.round(height * maxDim / width); width = maxDim; }
+          else { width = Math.round(width * maxDim / height); height = maxDim; }
+        }
+        const cvs = document.createElement('canvas');
+        cvs.width = width; cvs.height = height;
+        const ctx = cvs.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        const keepPng = file.type === 'image/png' && /(logo|icon)/i.test(file.name || '');
+        let out;
+        try{
+          out = cvs.toDataURL(keepPng ? 'image/png' : 'image/jpeg', quality);
+        } catch(err){
+          out = ev.target.result; // fallback: original data, e.g. tainted-canvas edge case
+        }
+        resolve(out);
+      };
+      img.onerror = () => resolve(ev.target.result);
+      img.src = ev.target.result;
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+}
+
+function pickAndCompressImage(onReady){
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.onchange = async e => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const dataUrl = await compressImageFile(file, IMAGE_MAX_DIM, IMAGE_QUALITY);
+    if(dataUrl) onReady(dataUrl);
+  };
+  input.click();
+}
+
+window.pickHeaderImage = function(btn){
+  pickAndCompressImage(dataUrl => {
+    const wrap = btn.closest('.b-header-wrap');
+    wrap.dataset.img = dataUrl;
+    wrap.style.backgroundImage = `linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)), url(${dataUrl})`;
+    wrap.classList.add('has-img');
+    btn.title = 'Змінити фото хедера';
+    const headerText = wrap.querySelector('.b-header');
+    if(headerText && !headerText.style.color) headerText.style.color = '#ffffff';
+    pushHistory();
+    updateWeightBadge();
+  });
+};
+
+window.removeHeaderImage = function(btn){
+  const wrap = btn.closest('.b-header-wrap');
+  delete wrap.dataset.img;
+  wrap.style.backgroundImage = '';
+  wrap.classList.remove('has-img');
+  const addBtn = wrap.querySelector('.b-header-imgbtn');
+  if(addBtn) addBtn.title = 'Фото хедера';
+  pushHistory();
+  updateWeightBadge();
+};
+
+window.pickImage = function(btn){
+  pickAndCompressImage(dataUrl => {
+    const box = btn.parentElement;
+    box.style.backgroundImage = `url(${dataUrl})`;
+    box.dataset.img = dataUrl;
+    btn.textContent = 'Змінити фото';
+    pushHistory();
+    updateWeightBadge();
+  });
+};
+
+
+/* ============ link modal ============ */
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+window.openLinkModal = function(buttonEl){
+  closeModal();
+  const linkType = buttonEl.dataset.linkType || 'none';
+  const href = buttonEl.dataset.href || '';
+  const pageId = buttonEl.dataset.pageId || '';
+
+  const overlay = document.createElement('div');
+  overlay.id = 'modalOverlay';
+  overlay.innerHTML = `
+    <div class="modal">
+      <h3>Посилання кнопки</h3>
+      <label class="modal-radio"><input type="radio" name="linktype" value="none" ${linkType === 'none' ? 'checked' : ''}> Без посилання</label>
+      <label class="modal-radio"><input type="radio" name="linktype" value="url" ${linkType === 'url' ? 'checked' : ''}> Зовнішнє посилання (URL)</label>
+      <input type="text" id="modalUrl" placeholder="https://example.com" value="${escapeHtml(href)}">
+      <label class="modal-radio"><input type="radio" name="linktype" value="page" ${linkType === 'page' ? 'checked' : ''}> Сторінка цього сайту</label>
+      <select id="modalPage">
+        ${pages.map(p => `<option value="${p.id}" ${p.id === pageId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+      </select>
+      <div class="modal-actions">
+        <button type="button" class="ghost" id="modalCancel">Скасувати</button>
+        <button type="button" class="primary" id="modalSave">Зберегти</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  const urlInput = overlay.querySelector('#modalUrl');
+  const pageSelect = overlay.querySelector('#modalPage');
+  function refreshFields(){
+    const val = overlay.querySelector('input[name=linktype]:checked').value;
+    urlInput.style.display = val === 'url' ? 'block' : 'none';
+    pageSelect.style.display = val === 'page' ? 'block' : 'none';
+  }
+  overlay.querySelectorAll('input[name=linktype]').forEach(r => r.addEventListener('change', refreshFields));
+  refreshFields();
+
+  overlay.querySelector('#modalCancel').addEventListener('click', closeModal);
+  overlay.addEventListener('mousedown', e => { if(e.target === overlay) closeModal(); });
+  overlay.querySelector('#modalSave').addEventListener('click', () => {
+    const val = overlay.querySelector('input[name=linktype]:checked').value;
+    buttonEl.dataset.linkType = val;
+    if(val === 'url'){
+      buttonEl.dataset.href = urlInput.value.trim();
+      delete buttonEl.dataset.pageId;
+    } else if(val === 'page'){
+      buttonEl.dataset.pageId = pageSelect.value;
+      delete buttonEl.dataset.href;
+    } else {
+      delete buttonEl.dataset.href;
+      delete buttonEl.dataset.pageId;
+    }
+    closeModal();
+    pushHistory();
+  });
+  if(linkType === 'url') urlInput.focus();
+};
+
+function closeModal(){
+  const o = document.getElementById('modalOverlay');
+  if(o) o.remove();
+}
+
+/* ============ color controls (button bg/text color, text color) ============ */
+function makeColorInput(initial){
+  const input = document.createElement('input');
+  input.type = 'color';
+  input.className = 'color-input-hidden';
+  input.value = initial || '#000000';
+  input.addEventListener('click', e => e.stopPropagation());
+  input.addEventListener('mousedown', e => e.stopPropagation());
+  return input;
+}
+
+function attachButtonColorControls(hostEl, btnEl){
+  if(!hostEl || !btnEl) return;
+  const bgBtn = document.createElement('button');
+  bgBtn.type = 'button';
+  bgBtn.className = 'b-button-bgcolor-btn';
+  bgBtn.title = 'Колір кнопки';
+  bgBtn.innerHTML = ICONS.paint;
+  const bgInput = makeColorInput('#7c6cff');
+  bgInput.addEventListener('input', () => { btnEl.style.background = bgInput.value; });
+  bgInput.addEventListener('change', pushHistory);
+  bgBtn.addEventListener('mousedown', e => e.stopPropagation());
+  bgBtn.addEventListener('click', e => { e.stopPropagation(); bgInput.click(); });
+
+  const txtBtn = document.createElement('button');
+  txtBtn.type = 'button';
+  txtBtn.className = 'b-button-textcolor-btn';
+  txtBtn.title = 'Колір тексту кнопки';
+  txtBtn.innerHTML = ICONS.textcolor;
+  const txtInput = makeColorInput('#ffffff');
+  txtInput.addEventListener('input', () => { btnEl.style.color = txtInput.value; });
+  txtInput.addEventListener('change', pushHistory);
+  txtBtn.addEventListener('mousedown', e => e.stopPropagation());
+  txtBtn.addEventListener('click', e => { e.stopPropagation(); txtInput.click(); });
+
+  hostEl.appendChild(bgBtn);
+  hostEl.appendChild(bgInput);
+  hostEl.appendChild(txtBtn);
+  hostEl.appendChild(txtInput);
+}
+
+function attachTextColorButton(hostEl, textEl, defaultColor){
+  if(!hostEl || !textEl) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'b-textcolor-btn';
+  btn.title = 'Колір тексту';
+  btn.innerHTML = ICONS.textcolor;
+  const input = makeColorInput(defaultColor || '#16161a');
+  input.addEventListener('input', () => { textEl.style.color = input.value; });
+  input.addEventListener('change', pushHistory);
+  btn.addEventListener('mousedown', e => e.stopPropagation());
+  btn.addEventListener('click', e => { e.stopPropagation(); input.click(); });
+  hostEl.appendChild(btn);
+  hostEl.appendChild(input);
+}
+
+/* ============ mobile-only per-block controls ============ */
+function attachRowStackControl(wrap){
+  const ctrl = wrap.querySelector('.block-controls');
+  if(ctrl.querySelector('.stackMobile')) return;
+  const anchor = ctrl.querySelector('.hideMobile');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'stackMobile mobile-only-ctrl';
+  btn.title = 'На телефоні — одна під одною';
+  btn.innerHTML = ICONS.stack;
+  btn.classList.toggle('active', wrap.dataset.stackMobile === '1');
+  btn.addEventListener('click', () => {
+    const active = wrap.dataset.stackMobile === '1';
+    if(active) delete wrap.dataset.stackMobile; else wrap.dataset.stackMobile = '1';
+    btn.classList.toggle('active', !active);
+    refreshViewModeStyles();
+  });
+  ctrl.insertBefore(btn, anchor);
+}
+
+function attachMobileShrinkControl(ctrl, el, anchor){
+  ensureId(el, 'txt');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'mobileShrink mobile-only-ctrl';
+  btn.title = 'Зменшити текст на телефоні';
+  btn.innerHTML = ICONS.compress;
+  btn.classList.toggle('active', el.dataset.mobileShrink === '1');
+  btn.addEventListener('click', () => {
+    const active = el.dataset.mobileShrink === '1';
+    if(active) delete el.dataset.mobileShrink; else el.dataset.mobileShrink = '1';
+    btn.classList.toggle('active', !active);
+    refreshViewModeStyles();
+  });
+  ctrl.insertBefore(btn, anchor);
+}
+
+function attachMobileShrinkControlMulti(ctrl, els, anchor){
+  els.forEach(el => ensureId(el, 'txt'));
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'mobileShrink mobile-only-ctrl';
+  btn.title = 'Зменшити текст на телефоні';
+  btn.innerHTML = ICONS.compress;
+  btn.classList.toggle('active', els[0] && els[0].dataset.mobileShrink === '1');
+  btn.addEventListener('click', () => {
+    const active = els[0] && els[0].dataset.mobileShrink === '1';
+    els.forEach(el => { if(active) delete el.dataset.mobileShrink; else el.dataset.mobileShrink = '1'; });
+    btn.classList.toggle('active', !active);
+    refreshViewModeStyles();
+  });
+  ctrl.insertBefore(btn, anchor);
+}
+
+/* ============ build/rebuild all interactive extras for a block, based on its type =============
+   Used both for a freshly created block AND to fully re-wire a cloned (duplicated) block,
+   since cloneNode() copies markup but never copies JS event listeners. */
+function stripAndReattachControls(wrap){
+  wrap.querySelectorAll('.b-button-link, .b-button-bgcolor-btn, .b-button-textcolor-btn, .color-input-hidden, .b-textcolor-btn, .mobileShrink, .b-row-link, .b-row-remove').forEach(n => n.remove());
+  wrap.querySelectorAll('.resize-handle').forEach(h => delete h.dataset.resizeBound);
+
+  const content = wrap.children[1];
+  const type = wrap.dataset.blockType;
+  const ctrl = wrap.querySelector('.block-controls');
+  const anchor = ctrl.querySelector('.hideMobile');
+
+  if(type === 'button'){
+    const btn = content.querySelector('.b-button');
+    const linkBtn = document.createElement('button');
+    linkBtn.type = 'button';
+    linkBtn.className = 'b-button-link';
+    linkBtn.title = 'Посилання (або клік правою кнопкою миші)';
+    linkBtn.innerHTML = ICONS.link;
+    linkBtn.addEventListener('click', () => openLinkModal(btn));
+    content.appendChild(linkBtn);
+    attachButtonColorControls(content, btn);
+  } else if(type === 'header'){
+    const el = content.querySelector('.b-header');
+    attachTextColorButton(content, el, '#16161a');
+    attachMobileShrinkControl(ctrl, el, anchor);
+  } else if(type === 'text'){
+    const el = content.querySelector('.b-text');
+    attachTextColorButton(content, el, '#2b2b31');
+    attachMobileShrinkControl(ctrl, el, anchor);
+  } else if(type === 'columns'){
+    content.querySelectorAll('.b-col-item').forEach(colItem => {
+      attachTextColorButton(colItem, colItem.querySelector('.b-col'), '#2b2b31');
+    });
+    attachMobileShrinkControlMulti(ctrl, Array.from(content.querySelectorAll('.b-col')), anchor);
+  } else if(type === 'image'){
+    const box = content.querySelector('.b-image-box');
+    attachImageResizeBox(box, box.querySelector('.resize-handle'));
+  } else if(type === 'row'){
+    attachRowStackControl(wrap);
+    content.querySelectorAll('.b-row-item').forEach(item => {
+      const m = item.className.match(/b-row-item-(\w+)/);
+      const t = m ? m[1] : null;
+      const el = item.children[0];
+      if(t === 'button'){
+        const link = document.createElement('button');
+        link.type = 'button';
+        link.className = 'b-row-link';
+        link.title = 'Посилання (або клік правою кнопкою миші)';
+        link.innerHTML = ICONS.link;
+        link.addEventListener('click', () => openLinkModal(el));
+        item.appendChild(link);
+        attachButtonColorControls(item, el);
+      } else if(t === 'image'){
+        attachImageResizeBox(el, el.querySelector('.resize-handle'));
+      } else if(t === 'text'){
+        attachTextColorButton(item, el, '#2b2b31');
+      }
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'b-row-remove';
+      rm.title = 'Видалити';
+      rm.innerHTML = ICONS.del;
+      rm.addEventListener('click', () => {
+        const row = item.parentElement;
+        item.remove();
+        if(row && !row.children.length){
+          const rowWrap = row.parentElement;
+          const w2 = rowWrap.closest('.block-wrapper');
+          if(w2) w2.remove();
+          if(!canvas.querySelector('.block-wrapper')) showDropHint();
+        }
+        pushHistory();
+      });
+      item.appendChild(rm);
+    });
+  }
+}
+
+/* ============ duplicate block ============ */
+function duplicateBlock(wrap){
+  const clone = wrap.cloneNode(true);
+  blockCounter++;
+  const newId = 'blk-' + blockCounter;
+  clone.dataset.id = newId;
+  clone.id = newId;
+  clone.draggable = false;
+  clone.classList.remove('dragging', 'merge-left', 'merge-right', 'hidden-on-mobile-editor');
+  canvas.insertBefore(clone, wrap.nextSibling);
+  attachWrapEvents(clone);
+  stripAndReattachControls(clone);
+  refreshViewModeStyles();
+  pushHistory();
+}
+
+/* ============ generic row merge (drag a button/photo/text next to another one) ============ */
+const ROW_MERGEABLE_TYPES = ['button', 'image', 'text'];
+function isRowMergeable(type){ return ROW_MERGEABLE_TYPES.includes(type); }
+
+function createButtonSpan(text){
+  const span = document.createElement('span');
+  span.className = 'b-button';
+  span.contentEditable = 'true';
+  span.textContent = text;
+  span.dataset.linkType = 'none';
+  span.addEventListener('contextmenu', e => { e.preventDefault(); openLinkModal(span); });
+  return span;
+}
+
+function createTextDiv(){
+  const div = document.createElement('div');
+  div.className = 'b-text';
+  div.contentEditable = 'true';
+  div.textContent = 'Текст поруч. Клацніть, щоб редагувати.';
+  return div;
+}
+
+function createRowElement(type){
+  if(type === 'button') return createButtonSpan('Кнопка');
+  if(type === 'image') return createImageBox();
+  if(type === 'text') return createTextDiv();
+  return null;
+}
+
+/* content = the element directly inside a .block-wrapper (wrap.children[1]) */
+function getRowItemType(content){
+  if(!content) return null;
+  if(content.classList.contains('b-button-wrap')) return 'button';
+  if(content.classList.contains('b-image-wrap')) return 'image';
+  if(content.classList.contains('b-text-wrap')) return 'text';
+  if(content.classList.contains('b-row-wrap')) return 'row';
+  return null;
+}
+
+/* pulls the bare item element (button span / image box / text div) out of a single-type content wrap */
+function extractRowItem(content){
+  if(content.classList.contains('b-button-wrap')) return content.querySelector('.b-button');
+  if(content.classList.contains('b-image-wrap')) return content.querySelector('.b-image-box');
+  if(content.classList.contains('b-text-wrap')) return content.querySelector('.b-text');
+  return null;
+}
+
+function buildRowItem(type, el){
+  const item = document.createElement('div');
+  item.className = 'b-row-item b-row-item-' + type;
+  item.appendChild(el);
+
+  if(type === 'button'){
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.className = 'b-row-link';
+    link.title = 'Посилання (або клік правою кнопкою миші)';
+    link.innerHTML = ICONS.link;
+    link.addEventListener('click', () => openLinkModal(el));
+    item.appendChild(link);
+    attachButtonColorControls(item, el);
+  } else if(type === 'image'){
+    attachImageResizeBox(el, el.querySelector('.resize-handle'));
+  } else if(type === 'text'){
+    attachTextColorButton(item, el, '#2b2b31');
+  }
+
+  const rm = document.createElement('button');
+  rm.type = 'button';
+  rm.className = 'b-row-remove';
+  rm.title = 'Видалити';
+  rm.innerHTML = ICONS.del;
+  rm.addEventListener('click', () => {
+    const row = item.parentElement;
+    item.remove();
+    if(row && !row.children.length){
+      const rowWrap = row.parentElement;
+      const wrap = rowWrap.closest('.block-wrapper');
+      if(wrap) wrap.remove();
+      if(!canvas.querySelector('.block-wrapper')) showDropHint();
+    }
+    pushHistory();
+  });
+  item.appendChild(rm);
+  return item;
+}
+
+function mergeItemIntoRow(wrap, side, type, el){
+  const content = wrap.children[1];
+  const existingType = getRowItemType(content);
+  let row;
+  if(existingType === 'row'){
+    row = content.querySelector('.b-row');
+  } else {
+    const existingEl = extractRowItem(content);
+    const rowWrap = document.createElement('div');
+    rowWrap.className = 'b-row-wrap';
+    row = document.createElement('div');
+    row.className = 'b-row';
+    row.appendChild(buildRowItem(existingType, existingEl));
+    rowWrap.appendChild(row);
+    wrap.replaceChild(rowWrap, content);
+    wrap.dataset.blockType = 'row';
+    attachRowStackControl(wrap);
+  }
+  const newItem = buildRowItem(type, el);
+  if(side === 'left') row.insertBefore(newItem, row.firstChild);
+  else row.appendChild(newItem);
+  if(type === 'button' && el.dataset.linkType === 'none') openLinkModal(el);
+  refreshViewModeStyles();
+  pushHistory();
+}
+
+/* ============ drag / reorder ============ */
+function attachWrapEvents(wrap){
+  const ctrl = wrap.querySelector('.block-controls');
+  const grip = ctrl.querySelector('.grip');
+
+  grip.addEventListener('mousedown', () => {
+    wrap.draggable = true;
+    window.addEventListener('mouseup', () => { wrap.draggable = false; }, { once: true });
+  });
+
+  wrap.addEventListener('dragstart', e => {
+    e.dataTransfer.setData('text/reorder', wrap.dataset.id);
+    if(getRowItemType(wrap.children[1])) e.dataTransfer.setData('application/x-row', '1');
+    wrap.classList.add('dragging');
+  });
+  wrap.addEventListener('dragend', () => {
+    wrap.classList.remove('dragging');
+    wrap.draggable = false;
+  });
+
+  ctrl.querySelector('.up').addEventListener('click', () => {
+    const prev = wrap.previousElementSibling;
+    if(prev){ canvas.insertBefore(wrap, prev); pushHistory(); }
+  });
+  ctrl.querySelector('.down').addEventListener('click', () => {
+    const next = wrap.nextElementSibling;
+    if(next){ canvas.insertBefore(next, wrap); pushHistory(); }
+  });
+  const dup = ctrl.querySelector('.dup');
+  if(dup) dup.addEventListener('click', () => duplicateBlock(wrap));
+  const hideBtn = ctrl.querySelector('.hideMobile');
+  if(hideBtn){
+    hideBtn.classList.toggle('active', wrap.dataset.hideMobile === '1');
+    hideBtn.addEventListener('click', () => {
+      const active = wrap.dataset.hideMobile === '1';
+      if(active) delete wrap.dataset.hideMobile; else wrap.dataset.hideMobile = '1';
+      hideBtn.classList.toggle('active', !active);
+      refreshViewModeStyles();
+      pushHistory();
+    });
+  }
+  ctrl.querySelector('.del').addEventListener('click', () => {
+    wrap.remove();
+    if(!canvas.querySelector('.block-wrapper')) showDropHint();
+    pushHistory();
+  });
+}
+
+/* palette drag source */
+document.querySelectorAll('.block-item').forEach(item => {
+  item.addEventListener('dragstart', e => {
+    e.dataTransfer.setData('text/blocktype', item.dataset.type);
+    if(isRowMergeable(item.dataset.type)) e.dataTransfer.setData('application/x-row', '1');
+  });
+});
+
+/* canvas drop target */
+let mergeTarget = null, mergeSide = null;
+
+function clearMergeHighlight(){
+  canvas.querySelectorAll('.merge-left,.merge-right').forEach(el => el.classList.remove('merge-left', 'merge-right'));
+}
+
+canvas.addEventListener('dragover', e => {
+  e.preventDefault();
+  canvas.classList.add('dragover');
+  clearMergeHighlight();
+  mergeTarget = null; mergeSide = null;
+
+  const draggingRowItem = e.dataTransfer.types.includes('application/x-row');
+  if(draggingRowItem){
+    const wrappers = [...canvas.querySelectorAll('.block-wrapper')];
+    for(const w of wrappers){
+      const rect = w.getBoundingClientRect();
+      if(e.clientY >= rect.top && e.clientY <= rect.bottom){
+        const content = w.children[1];
+        if(getRowItemType(content)){
+          const relX = (e.clientX - rect.left) / rect.width;
+          if(relX < 0.28){ mergeTarget = w; mergeSide = 'left'; w.classList.add('merge-left'); }
+          else if(relX > 0.72){ mergeTarget = w; mergeSide = 'right'; w.classList.add('merge-right'); }
+        }
+        break;
+      }
+    }
+  }
+});
+canvas.addEventListener('dragleave', e => {
+  if(e.target === canvas) canvas.classList.remove('dragover');
+});
+
+canvas.addEventListener('drop', e => {
+  e.preventDefault();
+  canvas.classList.remove('dragover');
+  clearMergeHighlight();
+
+  const newType = e.dataTransfer.getData('text/blocktype');
+  const reorderId = e.dataTransfer.getData('text/reorder');
+
+  if(mergeTarget){
+    let itemEl = null, itemType = null;
+    if(newType && isRowMergeable(newType)){
+      itemType = newType;
+      itemEl = createRowElement(newType);
+    } else if(reorderId){
+      const draggedWrap = canvas.querySelector(`[data-id="${reorderId}"]`);
+      if(draggedWrap && draggedWrap !== mergeTarget){
+        const content = draggedWrap.children[1];
+        const ct = getRowItemType(content);
+        if(ct === 'row'){
+          const items = content.querySelectorAll('.b-row-item');
+          if(items.length === 1){
+            const m = items[0].className.match(/b-row-item-(\w+)/);
+            itemType = m ? m[1] : null;
+            itemEl = items[0].children[0] || null;
+            if(itemType && itemEl) draggedWrap.remove();
+            else itemType = null;
+          }
+        } else if(ct){
+          itemType = ct;
+          itemEl = extractRowItem(content);
+          draggedWrap.remove();
+        }
+      }
+    }
+    if(itemEl && itemType){
+      mergeItemIntoRow(mergeTarget, mergeSide, itemType, itemEl);
+      if(!canvas.querySelector('.block-wrapper')) showDropHint();
+      mergeTarget = null; mergeSide = null;
+      return;
+    }
+  }
+  mergeTarget = null; mergeSide = null;
+
+  /* normal vertical insert */
+  const wrappers = [...canvas.querySelectorAll('.block-wrapper')];
+  let refNode = null, before = true;
+  for(const w of wrappers){
+    const rect = w.getBoundingClientRect();
+    const mid = rect.top + rect.height / 2;
+    if(e.clientY < mid){ refNode = w; before = true; break; }
+    refNode = w; before = false;
+  }
+
+  if(newType){
+    addBlock(newType, refNode, before);
+  } else if(reorderId){
+    const dragged = canvas.querySelector(`[data-id="${reorderId}"]`);
+    if(!dragged) return;
+    if(refNode && refNode !== dragged){
+      canvas.insertBefore(dragged, before ? refNode : refNode.nextSibling);
+      pushHistory();
+    } else if(!refNode){
+      canvas.appendChild(dragged);
+      pushHistory();
+    }
+  }
+});
+
+/* ============ background controls ============ */
+const bg1 = document.getElementById('bgColor1');
+const bg2 = document.getElementById('bgColor2');
+const gradToggle = document.getElementById('gradientToggle');
+const gradRow = document.getElementById('gradientRow');
+const gradAngle = document.getElementById('gradientAngle');
+const bgImageBtn = document.getElementById('bgImageBtn');
+const bgImageRemoveBtn = document.getElementById('bgImageRemoveBtn');
+let bgImageData = null;
+
+/* returns an object of CSS background-* declarations (used both live and on export) */
+function currentBgDecl(){
+  if(bgImageData){
+    return {
+      'background-color': bg1.value,
+      'background-image': `url(${bgImageData})`,
+      'background-size': 'cover',
+      'background-position': 'center',
+      'background-repeat': 'no-repeat'
+    };
+  }
+  if(gradToggle.checked){
+    return { 'background-image': `linear-gradient(${gradAngle.value}deg, ${bg1.value}, ${bg2.value})` };
+  }
+  return { 'background-color': bg1.value };
+}
+function bgDeclToCssText(decl){
+  return Object.entries(decl).map(([k, v]) => `${k}:${v};`).join('');
+}
+function applyBackground(){
+  canvas.style.cssText = canvas.style.cssText.replace(/background[a-z-]*\s*:[^;]*;?/gi, '');
+  const decl = currentBgDecl();
+  Object.entries(decl).forEach(([k, v]) => canvas.style.setProperty(k, v));
+}
+[bg1, bg2, gradAngle].forEach(el => {
+  el.addEventListener('input', applyBackground);
+  el.addEventListener('change', pushHistory);
+});
+gradToggle.addEventListener('change', () => {
+  gradRow.classList.toggle('active', gradToggle.checked);
+  applyBackground();
+  pushHistory();
+});
+bgImageBtn.addEventListener('click', () => {
+  pickAndCompressImage(dataUrl => {
+    bgImageData = dataUrl;
+    bgImageRemoveBtn.style.display = '';
+    applyBackground();
+    pushHistory();
+    updateWeightBadge();
+  });
+});
+bgImageRemoveBtn.addEventListener('click', () => {
+  bgImageData = null;
+  bgImageRemoveBtn.style.display = 'none';
+  applyBackground();
+  pushHistory();
+  updateWeightBadge();
+});
+
+/* ============ clear current page ============ */
+document.getElementById('clearBtn').addEventListener('click', () => {
+  if(confirm('Очистити цю сторінку і почати заново?')){
+    canvas.innerHTML = '';
+    showDropHint();
+    pushHistory();
+  }
+});
+
+/* ============ export ============ */
+function slugify(name){
+  const map = {а:'a',б:'b',в:'v',г:'h',ґ:'g',д:'d',е:'e',є:'ie',ж:'zh',з:'z',и:'y',і:'i',ї:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ь:'',ю:'iu',я:'ia',"'":''};
+  let out = '';
+  for(const ch of String(name).toLowerCase()){
+    out += map[ch] !== undefined ? map[ch] : ch;
+  }
+  out = out.replace(/[^a-z0-9]+/g, '-').replace(/(^-+|-+$)/g, '');
+  return out || 'page';
+}
+
+function collectMobileCss(blocks){
+  let rules = '';
+  blocks.forEach(wrap => {
+    if(wrap.dataset.hideMobile === '1' && wrap.id){
+      rules += `#${wrap.id}{display:none !important;}`;
+    }
+    if(wrap.dataset.stackMobile === '1' && wrap.id){
+      rules += `#${wrap.id} .b-row{flex-direction:column;align-items:stretch;}#${wrap.id} .b-row-item{flex:1 1 auto !important;width:100%;}`;
+    }
+    wrap.querySelectorAll('.b-image-box').forEach(box => {
+      if(box.dataset.mobileW && box.id){
+        rules += `#${box.id}{width:${box.dataset.mobileW}px !important;height:${box.dataset.mobileH}px !important;max-width:100%;}`;
+      }
+    });
+    wrap.querySelectorAll('[data-mobile-shrink="1"]').forEach(el => {
+      if(el.id) rules += `#${el.id}{font-size:${mobileShrinkPx(el)} !important;}`;
+    });
+  });
+  return rules ? `@media (max-width:600px){${rules}}` : '';
+}
+
+function minifyCss(css){
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([{}:;,])\s*/g, '$1')
+    .replace(/;}/g, '}')
+    .trim();
+}
+
+function buildPageHtml(page, bgStyle, slugs){
+  const mobileCss = collectMobileCss(page.blocks);
+  const temp = document.createElement('div');
+  page.blocks.forEach(b => temp.appendChild(b.cloneNode(true)));
+
+  temp.querySelectorAll('.block-controls').forEach(n => n.remove());
+  temp.querySelectorAll('.b-button-link').forEach(n => n.remove());
+  temp.querySelectorAll('.resize-handle').forEach(n => n.remove());
+  temp.querySelectorAll('.b-button-bgcolor-btn, .b-button-textcolor-btn, .b-textcolor-btn, .color-input-hidden').forEach(n => n.remove());
+  temp.querySelectorAll('.b-row-link, .b-row-remove').forEach(n => n.remove());
+  temp.querySelectorAll('.b-header-imgbtn, .b-header-imgbtn-remove').forEach(n => n.remove());
+  temp.querySelectorAll('.block-wrapper').forEach(w => {
+    w.removeAttribute('draggable');
+    w.removeAttribute('data-id');
+    w.removeAttribute('data-block-type');
+    w.removeAttribute('data-hide-mobile');
+    w.removeAttribute('data-stack-mobile');
+    w.classList.remove('block-wrapper', 'dragging', 'merge-left', 'merge-right', 'hidden-on-mobile-editor');
+  });
+  temp.querySelectorAll('[contenteditable]').forEach(n => n.removeAttribute('contenteditable'));
+  temp.querySelectorAll('[data-mobile-shrink]').forEach(n => n.removeAttribute('data-mobile-shrink'));
+  temp.querySelectorAll('.b-image-box').forEach(box => {
+    box.querySelectorAll('.imgbtn').forEach(b => b.remove());
+    if(box.dataset.img) box.style.backgroundImage = `url(${box.dataset.img})`;
+    box.removeAttribute('data-mobile-w');
+    box.removeAttribute('data-mobile-h');
+    box.removeAttribute('data-desktop-w');
+    box.removeAttribute('data-desktop-h');
+  });
+  temp.querySelectorAll('.b-button').forEach(span => {
+    const a = document.createElement('a');
+    a.className = 'b-button';
+    a.innerHTML = span.innerHTML;
+    if(span.getAttribute('style')) a.setAttribute('style', span.getAttribute('style'));
+    const lt = span.dataset.linkType;
+    if(lt === 'url' && span.dataset.href){
+      a.setAttribute('href', span.dataset.href);
+      if(/^https?:\/\//i.test(span.dataset.href)) a.setAttribute('target', '_blank');
+    } else if(lt === 'page' && span.dataset.pageId && slugs[span.dataset.pageId]){
+      a.setAttribute('href', slugs[span.dataset.pageId]);
+    } else {
+      a.setAttribute('href', '#');
+      a.setAttribute('onclick', 'return false;');
+      a.style.cursor = 'default';
+    }
+    span.replaceWith(a);
+  });
+
+  /* perf: skip layout/paint work for sections below the fold until the visitor
+     scrolls to them. Left off the very first block so the hero still paints
+     immediately (avoids hurting perceived load speed). Degrades harmlessly in
+     browsers that don't support it yet. */
+  Array.from(temp.children).forEach((el, i) => {
+    if(i === 0) return;
+    el.style.contentVisibility = 'auto';
+    el.style.containIntrinsicSize = '1px 500px';
+  });
+
+  const navHtml = pages.length > 1
+    ? `<nav class="site-nav">${pages.map(p => `<a class="site-nav-link${p.id === page.id ? ' active' : ''}" href="${slugs[p.id]}">${escapeHtml(p.name)}</a>`).join('')}</nav>`
+    : '';
+
+  const pageCss = `
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f5f5f7;}
+  .site{max-width:860px;margin:0 auto;${bgStyle}min-height:100vh;}
+  .site-nav{display:flex;flex-wrap:wrap;gap:4px;padding:14px 40px;background:rgba(255,255,255,.85);backdrop-filter:blur(6px);}
+  .site-nav-link{padding:8px 14px;border-radius:8px;text-decoration:none;color:#2b2b31;font-size:14px;font-weight:600;}
+  .site-nav-link:hover{background:rgba(0,0,0,.06);}
+  .site-nav-link.active{background:#7c6cff;color:#fff;}
+  .b-header-wrap{background-size:cover;background-position:center;background-repeat:no-repeat;}
+  .b-header{padding:54px 40px;font-size:34px;font-weight:800;line-height:1.25;color:#16161a;}
+  .b-text-wrap{}
+  .b-text{padding:14px 40px;font-size:16px;line-height:1.6;color:#2b2b31;}
+  .b-button-wrap{padding:14px 40px;}
+  .b-button{display:inline-block;background:#7c6cff;color:#fff;padding:12px 26px;border-radius:9px;font-size:14px;font-weight:600;text-decoration:none;}
+  .b-button:active{filter:brightness(.82);}
+  .b-row-wrap{padding:14px 40px;}
+  .b-row{display:flex;flex-wrap:wrap;gap:16px;align-items:center;}
+  .b-row-item-button{flex:0 0 auto;}
+  .b-row-item-image{flex:1 1 220px;min-width:150px;max-width:100%;}
+  .b-row-item-image .b-image-box{width:100%;}
+  .b-row-item-text{flex:1 1 240px;min-width:150px;}
+  .b-row-item-text .b-text{padding:0;}
+  .b-columns-wrap{padding:14px 40px;}
+  .b-columns{display:flex;gap:26px;flex-wrap:wrap;}
+  .b-col-item{flex:1;min-width:220px;}
+  .b-col{font-size:15px;line-height:1.6;color:#2b2b31;}
+  .b-divider-wrap{padding:20px 40px;}
+  .b-divider{height:1px;background:#e0e0e7;width:100%;}
+  .b-image-wrap{padding:14px 40px;}
+  .b-image-box{width:100%;min-height:220px;border-radius:10px;background-color:#eef0f5;background-size:cover;background-position:center;}
+  .b-field-wrap{padding:14px 40px;}
+  .b-field-label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#2b2b31;}
+  .b-field-input{width:100%;padding:11px 13px;border:1px solid #d7d7de;border-radius:8px;font-size:14px;background:#fafafc;color:#333;}
+  @media (max-width:600px){
+    .b-columns{flex-direction:column;}
+    .b-header{font-size:26px;padding:34px 20px;}
+    .b-text,.b-button-wrap,.b-row-wrap,.b-columns-wrap,.b-image-wrap,.b-field-wrap,.site-nav{padding-left:20px;padding-right:20px;}
+    .b-divider-wrap{padding:16px 20px;}
+    .b-row-item-image, .b-row-item-text{flex-basis:100%;}
+  }
+  ${mobileCss}`;
+
+  return `<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${escapeHtml(page.name)}</title>
+<style>${minifyCss(pageCss)}</style>
+</head>
+<body>
+<div class="site">
+${navHtml}
+${temp.innerHTML}
+</div>
+</body>
+</html>`;
+}
+
+function downloadBlob(content, type, filename){
+  const blob = new Blob([content], {type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function computeSlugs(){
+  const slugs = {};
+  const used = new Set();
+  pages.forEach((p, i) => {
+    let base = i === 0 ? 'index' : slugify(p.name);
+    let slug = base, n = 2;
+    while(used.has(slug + '.html')){ slug = base + '-' + n; n++; }
+    used.add(slug + '.html');
+    slugs[p.id] = slug + '.html';
+  });
+  return slugs;
+}
+
+document.getElementById('previewBtn').addEventListener('click', () => {
+  saveCurrentPageBlocks();
+  const bgStyle = bgDeclToCssText(currentBgDecl());
+  const slugs = computeSlugs();
+  const page = pages.find(p => p.id === currentPageId);
+  const html = buildPageHtml(page, bgStyle, slugs);
+  const blob = new Blob([html], {type: 'text/html'});
+  const url = URL.createObjectURL(blob);
+  window.open(url, '_blank');
+  if(pages.length > 1){
+    setTimeout(() => alert('Це попередній перегляд поточної сторінки. Посилання на інші сторінки запрацюють після того, як ви завантажите весь сайт кнопкою «Завантажити сайт».'), 300);
+  }
+});
+
+document.getElementById('exportBtn').addEventListener('click', async () => {
+  saveCurrentPageBlocks();
+  const bgStyle = bgDeclToCssText(currentBgDecl());
+  const slugs = computeSlugs();
+
+  const files = {};
+  pages.forEach(p => { files[slugs[p.id]] = buildPageHtml(p, bgStyle, slugs); });
+
+  if(pages.length === 1){
+    downloadBlob(Object.values(files)[0], 'text/html', 'my-site.html');
+  } else {
+    if(typeof JSZip === 'undefined'){
+      alert('Не вдалося завантажити модуль для архівації файлів. Перевірте інтернет-з’єднання і спробуйте ще раз.');
+      return;
+    }
+    const zip = new JSZip();
+    Object.entries(files).forEach(([name, html]) => zip.file(name, html));
+    const blob = await zip.generateAsync({type: 'blob'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'my-site.zip';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+});
+
+/* ============ ready-made templates (for beginners) ============ */
+const TEMPLATES = [
+  {
+    id: 'landing',
+    name: 'Лендінг послуги',
+    desc: 'Заголовок, опис, кнопка дії та фото — класична сторінка для просування однієї послуги чи товару.',
+    blocks: [
+      { type: 'header', text: 'Назва вашої послуги чи продукту' },
+      { type: 'text', text: 'Коротко розкажіть, чим ви можете допомогти клієнту і чому варто обрати саме вас.' },
+      { type: 'button', text: 'Замовити зараз' },
+      { type: 'image' },
+      { type: 'text', text: 'Додайте деталі: як відбувається співпраця, що входить у вартість, які є гарантії.' }
+    ]
+  },
+  {
+    id: 'portfolio',
+    name: 'Портфоліо',
+    desc: 'Фото, короткий опис у дві колонки та кнопка звʼязку — щоб показати роботи й контакти.',
+    blocks: [
+      { type: 'header', text: 'Імʼя та Прізвище' },
+      { type: 'text', text: 'Я — ваша професія. Створюю те, чим ви займаєтесь. Ось кілька прикладів моїх робіт нижче.' },
+      { type: 'image' },
+      { type: 'columns', cols: ['Про мій підхід до роботи та досвід.', 'Чому клієнти обирають працювати саме зі мною.'] },
+      { type: 'button', text: 'Написати мені' }
+    ]
+  },
+  {
+    id: 'about',
+    name: 'Про нас / Візитка',
+    desc: 'Компактна сторінка-візитка з описом, контактними даними та кнопкою звʼязку.',
+    blocks: [
+      { type: 'header', text: 'Назва компанії або ваше імʼя' },
+      { type: 'text', text: 'Кілька речень про те, чим ви займаєтесь і кому можете бути корисні.' },
+      { type: 'divider' },
+      { type: 'columns', cols: ['Телефон: +380 00 000 0000<br>Email: hello@example.com', 'Адреса: місто, вулиця, №<br>Графік роботи: Пн–Пт, 9:00–18:00'], html: true },
+      { type: 'button', text: 'Звʼязатися' }
+    ]
+  },
+  {
+    id: 'services',
+    name: 'Наші послуги',
+    desc: 'Список послуг у колонках з фото та кнопкою заявки — підходить для салонів, майстрів, студій.',
+    blocks: [
+      { type: 'header', text: 'Наші послуги' },
+      { type: 'text', text: 'Оберіть послугу, яка вам підходить, або звʼяжіться з нами для консультації.' },
+      { type: 'columns', cols: ['Послуга 1 — короткий опис і вартість.', 'Послуга 2 — короткий опис і вартість.'] },
+      { type: 'columns', cols: ['Послуга 3 — короткий опис і вартість.', 'Послуга 4 — короткий опис і вартість.'] },
+      { type: 'image' },
+      { type: 'button', text: 'Записатися' }
+    ]
+  }
+];
+
+function applyTemplate(tpl){
+  const hasContent = !!canvas.querySelector('.block-wrapper');
+  if(hasContent && !confirm('Це замінить весь вміст поточної сторінки шаблоном «' + tpl.name + '». Продовжити?')) return;
+  canvas.innerHTML = '';
+  tpl.blocks.forEach(b => {
+    const wrap = addBlock(b.type, null, false, true);
+    if(b.type === 'header') wrap.querySelector('.b-header').textContent = b.text;
+    else if(b.type === 'text') wrap.querySelector('.b-text').textContent = b.text;
+    else if(b.type === 'button') wrap.querySelector('.b-button').textContent = b.text;
+    else if(b.type === 'columns' && b.cols){
+      const cols = wrap.querySelectorAll('.b-col');
+      cols.forEach((c, i) => {
+        if(b.cols[i] === undefined) return;
+        if(b.html) c.innerHTML = b.cols[i]; else c.textContent = b.cols[i];
+      });
+    }
+  });
+  closeModal();
+  pushHistory();
+}
+
+window.openTemplatesModal = function(){
+  closeModal();
+  const overlay = document.createElement('div');
+  overlay.id = 'modalOverlay';
+  overlay.innerHTML = `
+    <div class="modal modal-wide">
+      <h3>Оберіть готовий шаблон сторінки</h3>
+      <div class="template-grid">
+        ${TEMPLATES.map(t => `
+          <div class="template-card" data-tpl="${t.id}">
+            <div class="template-card-title">${escapeHtml(t.name)}</div>
+            <div class="template-card-desc">${escapeHtml(t.desc)}</div>
+            <button type="button" class="ghost small template-apply">Застосувати</button>
+          </div>
+        `).join('')}
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="ghost" id="modalCancel">Закрити</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#modalCancel').addEventListener('click', closeModal);
+  overlay.addEventListener('mousedown', e => { if(e.target === overlay) closeModal(); });
+  overlay.querySelectorAll('.template-card').forEach(card => {
+    const tpl = TEMPLATES.find(t => t.id === card.dataset.tpl);
+    card.querySelector('.template-apply').addEventListener('click', () => applyTemplate(tpl));
+  });
+};
+
+document.getElementById('templatesBtn').addEventListener('click', openTemplatesModal);
+
+/* ============ init ============ */
+const firstPage = createPage('Головна');
+currentPageId = firstPage.id;
+renderTabs();
+addBlock('header', null, false, true);
+addBlock('text', null, false, true);
+addBlock('button', null, false, true);
+applyBackground();
+refreshViewModeStyles();
+history = [];
+historyIndex = -1;
+pushHistory();
+</script>
+</body>
+</html>
